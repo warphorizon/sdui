@@ -49,29 +49,27 @@ function copyText(text) {
 <template>
   <div class="stage-area">
     <!-- nothing selected / no jobs yet -->
-    <div v-if="!job" class="stage-placeholder">
-      <i class="bi bi-image" style="font-size: 3.2rem"></i>
-      <p class="mt-3 mb-1">Nothing here yet</p>
-      <p class="small text-secondary">Write a prompt, pick your model on the right, then hit <strong>Generate / Queue</strong>.<br>
-      Your queue thumbnails will appear below — newest on the left.</p>
+    <div v-if="!job" class="stage-media">
+      <div class="stage-media-main">
+        <div class="stage-placeholder">
+          <i class="bi bi-image" style="font-size: 3.2rem"></i>
+          <p class="mt-3 mb-1">Nothing here yet</p>
+          <p class="small text-secondary">Write a prompt, pick your model on the right, then hit <strong>Generate / Queue</strong>.<br>
+          Your queue thumbnails will appear below — newest on the left.</p>
+        </div>
+      </div>
     </div>
 
     <!-- completed -->
     <template v-else-if="job.status === 'completed'">
-      <span class="badge text-bg-success stage-chip">
-        <i class="bi bi-check-lg me-1"></i>Completed · {{ job.image_width || job.params.width }}×{{ job.image_height || job.params.height }}
-      </span>
-      <img class="stage-img" :src="`/api/images/${job.id}/file`" :alt="job.params.prompt" @dblclick="openLightbox" />
-      <div class="stage-bar">
-        <div class="flex-grow-1 min-w-0">
-          <div class="small prompt-text text-truncate" :title="job.params.prompt">{{ job.params.prompt }}</div>
-          <div class="small text-secondary mono-small">
-            {{ samplerLabel(job.params.sampler) }}<span v-if="job.params.scheduler"> · {{ job.params.scheduler }}</span>
-            · {{ job.params.steps }} steps · cfg {{ job.params.cfg }} · seed {{ fmtSeed(job.params.seed, job.resolved_seed) }}
-            <span v-if="job.model_name"> · {{ job.model_name }}</span> · {{ fmtDate(job.completed_at || job.created_at) }}
-          </div>
+      <div class="stage-media">
+        <div class="stage-media-main">
+          <span class="badge text-bg-success stage-chip">
+            <i class="bi bi-check-lg me-1"></i>Completed · {{ job.image_width || job.params.width }}×{{ job.image_height || job.params.height }}
+          </span>
+          <img class="stage-img" :src="`/api/images/${job.id}/file`" :alt="job.params.prompt" @dblclick="openLightbox" />
         </div>
-        <div class="d-flex gap-1 flex-shrink-0">
+        <div class="stage-rail">
           <button class="btn btn-sm btn-outline-light" title="Fullscreen" @click="openLightbox"><i class="bi bi-arrows-fullscreen"></i></button>
           <a class="btn btn-sm btn-outline-light" title="Download PNG" :href="`/api/images/${job.id}/file?download=1`"><i class="bi bi-download"></i></a>
           <button class="btn btn-sm btn-outline-light" title="Reuse these settings" @click="emit('reuse', job.params)"><i class="bi bi-arrow-counterclockwise"></i></button>
@@ -79,19 +77,43 @@ function copyText(text) {
           <button class="btn btn-sm btn-outline-danger" title="Delete image" @click="emit('delete', job.id)"><i class="bi bi-trash"></i></button>
         </div>
       </div>
+      <div class="stage-bar">
+        <div class="flex-grow-1 min-w-0">
+          <div class="small prompt-text text-truncate" :title="job.params.prompt">{{ job.params.prompt }}</div>
+          <div class="small text-secondary mono-small stage-meta">
+            <span>{{ fmtDate(job.completed_at || job.created_at) }}</span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>seed {{ fmtSeed(job.params.seed, job.resolved_seed) }}</span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>{{ job.params.steps }} steps</span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>{{ samplerLabel(job.params.sampler) }}<template v-if="job.params.scheduler"> / {{ job.params.scheduler }}</template></span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>cfg {{ job.params.cfg }}</span>
+            <template v-if="job.model_name">
+              <span class="stage-meta-sep" aria-hidden="true">·</span>
+              <span :title="job.model_name">{{ job.model_name }}</span>
+            </template>
+          </div>
+        </div>
+      </div>
     </template>
 
     <!-- running: live preview -->
     <template v-else-if="job.status === 'running'">
-      <span class="badge text-bg-primary stage-chip">
-        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-        {{ job.stage || 'generating' }}<span v-if="progressPct != null"> · {{ progressPct }}%</span>
-        <span v-if="job.server_unreachable" class="ms-1">(server unreachable…)</span>
-      </span>
-      <img v-if="job.preview_b64" class="stage-img" :src="job.preview_b64" alt="live preview" />
-      <div v-else class="stage-placeholder">
-        <i class="bi bi-hourglass-split spin-slow" style="font-size: 2.6rem"></i>
-        <p class="mt-2 small">{{ job.detail || 'Preparing…' }}</p>
+      <div class="stage-media">
+        <div class="stage-media-main">
+          <span class="badge text-bg-primary stage-chip">
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+            {{ job.stage || 'generating' }}<span v-if="progressPct != null"> · {{ progressPct }}%</span>
+            <span v-if="job.server_unreachable" class="ms-1">(server unreachable…)</span>
+          </span>
+          <img v-if="job.preview_b64" class="stage-img" :src="job.preview_b64" alt="live preview" />
+          <div v-else class="stage-placeholder">
+            <i class="bi bi-hourglass-split spin-slow" style="font-size: 2.6rem"></i>
+            <p class="mt-2 small">{{ job.detail || 'Preparing…' }}</p>
+          </div>
+        </div>
       </div>
       <div class="stage-bar">
         <div class="flex-grow-1 min-w-0">
@@ -99,10 +121,21 @@ function copyText(text) {
             <div class="progress-bar" :style="{ width: progressPct + '%' }"></div>
           </div>
           <div class="small prompt-text text-truncate" :title="job.params.prompt">{{ job.params.prompt }}</div>
-          <div class="small text-secondary mono-small">
-            {{ samplerLabel(job.params.sampler) }} · {{ job.params.scheduler }} · {{ job.params.steps }} steps · cfg {{ job.params.cfg }}
-            · seed {{ fmtSeed(job.params.seed, job.resolved_seed) }}
-            <span v-if="job.preview_step && job.preview_total_steps">· step {{ job.preview_step }}/{{ job.preview_total_steps }}</span>
+          <div class="small text-secondary mono-small stage-meta">
+            <span>{{ fmtDate(job.created_at) }}</span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>seed {{ fmtSeed(job.params.seed, job.resolved_seed) }}</span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span v-if="job.preview_step && job.preview_total_steps">step {{ job.preview_step }}/{{ job.preview_total_steps }}</span>
+            <span v-else>{{ job.params.steps }} steps</span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>{{ samplerLabel(job.params.sampler) }}<template v-if="job.params.scheduler"> / {{ job.params.scheduler }}</template></span>
+            <span class="stage-meta-sep" aria-hidden="true">·</span>
+            <span>cfg {{ job.params.cfg }}</span>
+            <template v-if="job.model_name">
+              <span class="stage-meta-sep" aria-hidden="true">·</span>
+              <span :title="job.model_name">{{ job.model_name }}</span>
+            </template>
           </div>
         </div>
         <button class="btn btn-sm btn-outline-danger flex-shrink-0" @click="emit('cancel', job.id)">
@@ -113,42 +146,50 @@ function copyText(text) {
 
     <!-- queued: info card (positive prompt + sampling summary) -->
     <template v-else-if="job.status === 'queued'">
-      <span class="badge text-bg-secondary stage-chip">
-        <i class="bi bi-clock me-1"></i>Queued<span v-if="queuePosition"> · #{{ queuePosition }} in line</span>
-      </span>
-      <div class="stage-placeholder" style="max-width:560px;text-align:left">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <i class="bi bi-stars text-primary" style="font-size:1.4rem"></i>
-          <strong>Waiting in queue</strong>
+      <div class="stage-media">
+        <div class="stage-media-main">
+          <span class="badge text-bg-secondary stage-chip">
+            <i class="bi bi-clock me-1"></i>Queued<span v-if="queuePosition"> · #{{ queuePosition }} in line</span>
+          </span>
+          <div class="stage-placeholder" style="max-width:560px;text-align:left">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-stars text-primary" style="font-size:1.4rem"></i>
+              <strong>Waiting in queue</strong>
+            </div>
+            <p class="prompt-text mb-3" style="color:var(--bs-body-color)">{{ job.params.prompt || '(no prompt)' }}</p>
+            <dl class="kv-grid mb-3">
+              <dt>Sampler</dt><dd>{{ samplerLabel(job.params.sampler) }}</dd>
+              <dt>Scheduler</dt><dd>{{ job.params.scheduler || '—' }}</dd>
+              <dt>Steps</dt><dd>{{ job.params.steps }}</dd>
+              <dt>CFG</dt><dd>{{ job.params.cfg }}</dd>
+              <dt>Seed</dt><dd>{{ fmtSeed(job.params.seed, job.resolved_seed) }}</dd>
+              <dt>Size</dt><dd>{{ job.params.width }}×{{ job.params.height }}</dd>
+              <template v-if="job.params.loras?.length">
+                <dt>LoRAs</dt>
+                <dd>{{ job.params.loras.map(l => `${l.name || l.path} ×${Number(l.multiplier).toFixed(1)}`).join(', ') }}</dd>
+              </template>
+            </dl>
+            <button class="btn btn-outline-danger btn-sm" @click="emit('cancel', job.id)">
+              <i class="bi bi-x-circle me-1"></i>Cancel this job
+            </button>
+          </div>
         </div>
-        <p class="prompt-text mb-3" style="color:var(--bs-body-color)">{{ job.params.prompt || '(no prompt)' }}</p>
-        <dl class="kv-grid mb-3">
-          <dt>Sampler</dt><dd>{{ samplerLabel(job.params.sampler) }}</dd>
-          <dt>Scheduler</dt><dd>{{ job.params.scheduler || '—' }}</dd>
-          <dt>Steps</dt><dd>{{ job.params.steps }}</dd>
-          <dt>CFG</dt><dd>{{ job.params.cfg }}</dd>
-          <dt>Seed</dt><dd>{{ fmtSeed(job.params.seed, job.resolved_seed) }}</dd>
-          <dt>Size</dt><dd>{{ job.params.width }}×{{ job.params.height }}</dd>
-          <template v-if="job.params.loras?.length">
-            <dt>LoRAs</dt>
-            <dd>{{ job.params.loras.map(l => `${l.name || l.path} ×${Number(l.multiplier).toFixed(1)}`).join(', ') }}</dd>
-          </template>
-        </dl>
-        <button class="btn btn-outline-danger btn-sm" @click="emit('cancel', job.id)">
-          <i class="bi bi-x-circle me-1"></i>Cancel this job
-        </button>
       </div>
     </template>
 
     <!-- failed/cancelled can be selected from history only, but be safe -->
     <template v-else>
-      <span class="badge stage-chip" :class="job.status === 'failed' ? 'text-bg-danger' : 'text-bg-warning'">
-        {{ job.status }}
-      </span>
-      <div class="stage-placeholder">
-        <i class="bi" :class="job.status === 'failed' ? 'bi-exclamation-octagon' : 'bi-x-circle'" style="font-size:2.6rem"></i>
-        <p class="small mt-2">{{ job.error || job.status }}</p>
-        <button class="btn btn-outline-light btn-sm" @click="emit('reuse', job.params)">Reuse settings</button>
+      <div class="stage-media">
+        <div class="stage-media-main">
+          <span class="badge stage-chip" :class="job.status === 'failed' ? 'text-bg-danger' : 'text-bg-warning'">
+            {{ job.status }}
+          </span>
+          <div class="stage-placeholder">
+            <i class="bi" :class="job.status === 'failed' ? 'bi-exclamation-octagon' : 'bi-x-circle'" style="font-size:2.6rem"></i>
+            <p class="small mt-2">{{ job.error || job.status }}</p>
+            <button class="btn btn-outline-light btn-sm" @click="emit('reuse', job.params)">Reuse settings</button>
+          </div>
+        </div>
       </div>
     </template>
 
