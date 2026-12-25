@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
     </header>
     <main class="app-main">
       <div v-show="view === 'generate'" class="view-fill">
-        <GenerateView :tick="tick" :job-event="jobEvent" :apply-request="applyRequest" :session-start="sessionStart" @reuse="onReuse" />
+        <GenerateView :active="view === 'generate'" :tick="tick" :job-event="jobEvent" :apply-request="applyRequest" :session-start="sessionStart" @reuse="onReuse" />
       </div>
       <div v-show="view === 'gallery'" class="view-fill flex-column" style="overflow-y:auto">
         <GalleryView :active="view === 'gallery'" @reuse="onReuse" />

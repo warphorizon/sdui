@@ -7,7 +7,7 @@ import SettingsPane from './SettingsPane.vue'
 import ModelPane from './ModelPane.vue'
 import PresetDrawer from './PresetDrawer.vue'
 
-const props = defineProps({ tick: Number, jobEvent: Object, applyRequest: Object, sessionStart: String })
+const props = defineProps({ tick: Number, jobEvent: Object, applyRequest: Object, sessionStart: String, active: Boolean })
 const emit = defineEmits(['reuse'])
 
 const catalog = ref(null)
@@ -368,15 +368,45 @@ watch(() => props.applyRequest, (r) => {
   fetchJobs()
 }, { deep: true })
 
+// ←/→ step the stage selection through the queue strip, mirroring thumb
+// clicks. The strip is newest-first (leftmost = latest), so ArrowRight moves
+// to the next older thumb on the right and ArrowLeft back to the newer one;
+// clamped at both ends, like the Lightbox arrows.
+function stepSelection(dir) {
+  const list = stripJobs.value
+  if (!list.length) return
+  const i = list.findIndex((j) => j.id === selectedId.value)
+  const nextIndex = i < 0
+    ? (dir > 0 ? 0 : list.length - 1)
+    : Math.min(list.length - 1, Math.max(0, i + dir))
+  selectedId.value = list[nextIndex].id
+}
+
+function onArrowKey(e) {
+  if (!props.active) return // top-level views are v-show (always mounted); only Generate owns ←/→
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  if (e.altKey || e.ctrlKey || e.metaKey) return
+  if (drawer.open) return
+  if (document.querySelector('.lightbox')) return // Lightbox handles arrows itself while open
+  const t = e.target
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return // prompt editing, sliders, steppers keep native arrows
+  e.preventDefault()
+  stepSelection(e.key === 'ArrowRight' ? 1 : -1)
+}
+
 let pollTimer = null
 onMounted(async () => {
+  window.addEventListener('keydown', onArrowKey)
   await loadSettings()
   await loadCatalog()
   await fetchJobs()
   await fetchPresets()
   pollTimer = setInterval(fetchJobs, 3000)
 })
-onBeforeUnmount(() => { clearInterval(pollTimer); clearTimeout(saveTimer) })
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onArrowKey)
+  clearInterval(pollTimer); clearTimeout(saveTimer)
+})
 
 defineExpose({ applyParams })
 </script>

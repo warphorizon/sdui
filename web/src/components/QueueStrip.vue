@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { offset, flip, shift, useFloating } from '@floating-ui/vue'
 import { samplerLabel } from '../api.js'
 import { fmtSeed } from '../lib/format.js'
@@ -18,6 +18,15 @@ const popRef = ref(null)
 const { floatingStyles } = useFloating(anchorEl, popRef, {
   placement: 'top',
   middleware: [offset(8), flip(), shift({ padding: 8 })],
+})
+
+// Keep the selected thumb visible when selection moves by ←/→ keyboard
+// navigation (or any other programmatic selection) beyond the visible strip.
+watch(() => props.selectedId, async () => {
+  await nextTick()
+  const idx = props.jobs.findIndex((j) => j.id === props.selectedId)
+  if (idx < 0) return
+  stripRef.value?.querySelectorAll('.qthumb')?.[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 })
 
 function pct(job) {
