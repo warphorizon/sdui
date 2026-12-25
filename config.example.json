@@ -1,0 +1,8 @@
+{
+  "addr": ":8080",
+  "sdcpp_base_url": "http://127.0.0.1:8368",
+  "sdcpp_api_key": "",
+  "data_dir": "data",
+  "sdcpp_cwd": "../sd",
+  "model_dirs": ["../sd/models"]
+}

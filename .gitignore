@@ -1,0 +1,8 @@
+config.json
+data/
+web/dist/*
+!web/dist/.gitkeep
+web/node_modules/
+*.exe
+stable-diffusion.cpp-master/
+.tmp-probe/
